@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Para vos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FBE4E5">
+<link rel="icon" href="data:,">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#FBE4E5;color:#3B0A18;font:400 18px/1.6 system-ui,sans-serif;text-align:center}
+p{margin:0;padding:24px;max-width:24em}
+</style>
+</head>
+<body>
+<p id="aviso" role="status"></p>
+<script>
+(async () => {
+  const aviso = document.getElementById('aviso');
+  const bytes = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0));
+  const clave = location.hash.slice(1);
+  if (!clave) { aviso.textContent = 'A este link le falta una parte. Abrilo completo, tal como te lo mandaron.'; return; }
+  try {
+    const r = await fetch('datos.bin');
+    if (!r.ok) throw new Error('red');
+    const todo = new Uint8Array(await r.arrayBuffer());
+    const k = await crypto.subtle.importKey('raw', bytes(clave), 'AES-GCM', false, ['decrypt']);
+    const claro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: todo.slice(0, 12) }, k, todo.slice(12));
+    const html = new TextDecoder().decode(claro);
+    document.open(); document.write(html); document.close();
+  } catch (e) {
+    aviso.textContent = e.message === 'red' || e instanceof TypeError ? 'No se pudo cargar. Fijate si tenés internet y probá de nuevo.' : 'El link no está completo. Abrilo tal como te lo mandaron.';
+  }
+})();
+</script>
+</body>
+</html>
